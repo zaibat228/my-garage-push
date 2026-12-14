@@ -3,7 +3,7 @@
 // При изменении файлов интерфейса увеличь версию кеша
 // и параметр ?v= у app.css в index.html.
 const CACHE_PREFIX = "my-garage-";
-const CACHE_NAME = `${CACHE_PREFIX}0.0.014`;
+const CACHE_NAME = `${CACHE_PREFIX}0.0.015`;
 const APP_SHELL = [
   "./",
   "./index.html",

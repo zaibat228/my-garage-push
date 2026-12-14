@@ -20,7 +20,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
   <link rel="manifest" href="./site.webmanifest">
-  <link rel="stylesheet" href="./app.css?v=0.0.014">
+  <link rel="stylesheet" href="./app.css?v=0.0.015">
   <!-- Yandex.Metrika counter -->
   <script type="text/javascript">
     (function(m,e,t,r,i,k,a){
@@ -633,7 +633,7 @@
 
   <footer class="app-version muted">
     <button class="version-link" id="openUpdateDialog" type="button"
-      aria-haspopup="dialog" aria-controls="updateDialog">0.0.014</button>
+      aria-haspopup="dialog" aria-controls="updateDialog">0.0.015</button>
     <span class="app-version-separator" aria-hidden="true">·</span>
     <button class="version-link" id="openAuthorsDialog" type="button"
       aria-haspopup="dialog" aria-controls="authorsDialog">© 2026 Андрей Морозов</button>
@@ -1423,6 +1423,15 @@
         aria-label="Закрыть окно">×</button>
     </div>
     <div class="update-history">
+      <section class="update-version" aria-labelledby="updateVersion015">
+        <h3 id="updateVersion015">0.0.015</h3>
+        <ul class="install-guide-list">
+          <li>Нижнее меню на телефоне прижато к самому краю экрана и учитывает безопасную зону.</li>
+          <li>Шапка окна с названием и крестиком начинается от верхнего края — щели над ней больше нет.</li>
+          <li>На сенсорных экранах убрана синяя рамка вокруг нажатой вкладки и кнопок.</li>
+          <li>Плитки «Заправок» и «Средний расход» больше не съезжают: все четыре показателя выровнены.</li>
+        </ul>
+      </section>
       <section class="update-version" aria-labelledby="updateVersion014">
         <h3 id="updateVersion014">0.0.014</h3>
         <ul class="install-guide-list">
@@ -1649,7 +1658,7 @@
     }
   }
   if (isInstalledApp()) trackGoal("opened_installed");
-  const appVersion = "0.0.014";
+  const appVersion = "0.0.015";
   const partCategories = [
     "Двигатель", "Фильтры", "Масла и жидкости", "Тормоза",
     "Подвеска и рулевое", "Трансмиссия", "Электрика", "Кузов и оптика",
