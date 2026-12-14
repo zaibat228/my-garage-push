@@ -1,7 +1,7 @@
 {
-  "name": "My Garage",
-  "short_name": "Garage",
-  "description": "Учет расходов и обслуживания автомобиля",
+  "name": "Мой гараж",
+  "short_name": "Гараж",
+  "description": "Сервисная книжка автомобиля: ТО, заправки и расходы",
   "lang": "ru",
   "start_url": "./index.html",
   "scope": "./",

@@ -401,6 +401,8 @@ const mimeTypes = {
 };
 const publicFiles = new Set([
   "app.css",
+  "assets/car-default.png",
+  "assets/car-default-paint.png",
   "assets/car-front-transparent.png",
   "icon-180.png",
   "icon-192.png",

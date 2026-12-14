@@ -20,7 +20,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
   <link rel="manifest" href="./site.webmanifest">
-  <link rel="stylesheet" href="./app.css?v=0.0.010">
+  <link rel="stylesheet" href="./app.css?v=0.0.014">
   <!-- Yandex.Metrika counter -->
   <script type="text/javascript">
     (function(m,e,t,r,i,k,a){
@@ -44,7 +44,8 @@
         green: "acid", lavender: "graphite"
       };
       var themeColors = {
-        graphite: "#0e1012", paper: "#efece4", acid: "#07080a", ice: "#e7ebef"
+        graphite: "#0e1012", paper: "#efece4", acid: "#07080a",
+        ice: "#e7ebef", midnight: "#060a13", ember: "#0c0908"
       };
       try {
         var theme = localStorage.getItem("my-garage-theme-v1");
@@ -285,6 +286,29 @@
         </div>
       </section>
 
+      <div class="quick-actions" role="group" aria-label="Быстрые действия">
+        <button class="quick-action" id="quickAddFuel" type="button"
+          aria-haspopup="dialog" aria-controls="fuelDialog">
+          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-fuel"/></svg>
+          <span>+ Заправка</span>
+        </button>
+        <button class="quick-action" id="quickAddService" type="button"
+          aria-haspopup="dialog" aria-controls="serviceDialog">
+          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-service"/></svg>
+          <span>+ ТО</span>
+        </button>
+        <button class="quick-action" id="quickAddExpense" type="button"
+          aria-haspopup="dialog" aria-controls="expenseDialog">
+          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-expenses"/></svg>
+          <span>+ Расход</span>
+        </button>
+        <button class="quick-action" id="quickAddDocument" type="button"
+          aria-haspopup="dialog" aria-controls="documentDialog">
+          <svg class="icon" width="20" height="20" aria-hidden="true"><use href="#i-doc"/></svg>
+          <span>+ Документ</span>
+        </button>
+      </div>
+
       <div class="cluster" role="group" aria-label="Сводка по автомобилю">
         <section class="cluster-cell">
           <span class="label">ТЕКУЩИЙ ПРОБЕГ</span>
@@ -301,6 +325,11 @@
           <span class="label">ТРАТЫ ЗА ВСЁ ВРЕМЯ</span>
           <strong class="amount" id="homeTotal">0 ₽</strong>
           <span class="muted">Расходы и заправки</span>
+          <button class="cluster-cell-action" id="openExpensesFromHome"
+            type="button">
+            <svg class="icon" width="14" height="14" aria-hidden="true"><use href="#i-expenses"/></svg>
+            Все расходы
+          </button>
         </section>
         <section class="cluster-cell">
           <span class="label">РАСХОД ТОПЛИВА</span>
@@ -308,6 +337,11 @@
           <span class="muted" id="fuelHint">
             Добавь две заправки с известным пробегом.
           </span>
+          <button class="cluster-cell-action" id="openFuelFromHome"
+            type="button">
+            <svg class="icon" width="14" height="14" aria-hidden="true"><use href="#i-fuel"/></svg>
+            К заправкам
+          </button>
         </section>
         <section class="cluster-cell">
           <span class="label">БЛИЖАЙШЕЕ ТО</span>
@@ -315,6 +349,11 @@
           <span class="muted" id="homeServiceHint">
             Добавь выполненную работу с интервалом.
           </span>
+          <button class="cluster-cell-action" id="openServiceFromHome"
+            type="button">
+            <svg class="icon" width="14" height="14" aria-hidden="true"><use href="#i-service"/></svg>
+            План ТО
+          </button>
         </section>
       </div>
 
@@ -594,7 +633,7 @@
 
   <footer class="app-version muted">
     <button class="version-link" id="openUpdateDialog" type="button"
-      aria-haspopup="dialog" aria-controls="updateDialog">test 0.0.010</button>
+      aria-haspopup="dialog" aria-controls="updateDialog">0.0.014</button>
     <span class="app-version-separator" aria-hidden="true">·</span>
     <button class="version-link" id="openAuthorsDialog" type="button"
       aria-haspopup="dialog" aria-controls="authorsDialog">© 2026 Андрей Морозов</button>
@@ -644,6 +683,24 @@
           <span style="background:#0d63b0"></span>
         </span>
         <strong>Лёд</strong>
+      </button>
+      <button class="theme-option" type="button" data-theme-option="midnight"
+        aria-pressed="false">
+        <span class="theme-swatches" aria-hidden="true">
+          <span style="background:#060a13"></span>
+          <span style="background:#0c1220"></span>
+          <span style="background:#6ee7ff"></span>
+        </span>
+        <strong>Полночь</strong>
+      </button>
+      <button class="theme-option" type="button" data-theme-option="ember"
+        aria-pressed="false">
+        <span class="theme-swatches" aria-hidden="true">
+          <span style="background:#0c0908"></span>
+          <span style="background:#16100e"></span>
+          <span style="background:#ff7a45"></span>
+        </span>
+        <strong>Закат</strong>
       </button>
     </div>
   </dialog>
@@ -942,10 +999,12 @@
         </div>
       </fieldset>
       <p class="form-error" id="carFormError" role="alert" hidden></p>
-      <button type="submit">Сохранить автомобиль</button>
-      <button class="confirm-cancel" type="button" data-close-dialog>
-        Отмена
-      </button>
+      <div class="car-dialog-actions">
+        <button type="submit">Сохранить автомобиль</button>
+        <button class="confirm-cancel" type="button" data-close-dialog>
+          Отмена
+        </button>
+      </div>
     </form>
   </dialog>
 
@@ -980,6 +1039,20 @@
       <label for="name">На что потрачено</label>
       <input id="name" placeholder="Например, замена масла"
         maxlength="100" required>
+      <label for="expenseCategory">Категория</label>
+      <select id="expenseCategory">
+        <option value="">Определить автоматически</option>
+        <option value="Обслуживание">Обслуживание</option>
+        <option value="Ремонт">Ремонт</option>
+        <option value="Запчасти">Запчасти</option>
+        <option value="Шины">Шины и диски</option>
+        <option value="Страхование">Страхование</option>
+        <option value="Документы">Документы и сборы</option>
+        <option value="Уход">Мойка и уход</option>
+        <option value="Топливо">Топливо</option>
+        <option value="Штрафы">Штрафы</option>
+        <option value="Другое">Другое</option>
+      </select>
       <label for="price">Сумма, ₽</label>
       <input id="price" type="number" min="0.01"
         max="100000000" step="0.01"
@@ -988,14 +1061,14 @@
     </form>
   </dialog>
 
-  <dialog class="entry-dialog" id="fuelDialog"
+  <dialog class="entry-dialog fuel-dialog" id="fuelDialog"
     aria-labelledby="fuelDialogTitle">
     <div class="dialog-heading">
-      <h2 id="fuelDialogTitle">Учёт заправки</h2>
+      <h2 id="fuelDialogTitle">Новая заправка</h2>
       <button class="dialog-close" type="button" data-close-dialog
         aria-label="Закрыть окно">×</button>
     </div>
-    <p class="muted">Запиши дату, пробег, объём и цену топлива.</p>
+    <p class="muted">Достаточно литров и суммы чека — цену за литр посчитаем сами.</p>
     <form id="fuelForm">
       <div class="fuel-field fuel-date-field">
         <label id="fuelDateLabel">Дата заправки</label>
@@ -1018,38 +1091,52 @@
         </div>
       </div>
 
+      <div class="fuel-pair">
+        <div class="fuel-big">
+          <label class="field-caption" for="liters">Литры</label>
+          <div class="fuel-big-box">
+            <input id="liters" type="number" inputmode="decimal"
+              min="0.01" max="500" step="0.01" placeholder="40"
+              autocomplete="off" required>
+            <span class="fuel-big-unit" aria-hidden="true">л</span>
+          </div>
+        </div>
+        <div class="fuel-big">
+          <label class="field-caption" for="fuelTotal">Сумма чека</label>
+          <div class="fuel-big-box">
+            <input id="fuelTotal" type="number" inputmode="decimal"
+              min="0.01" max="10000000" step="0.01" placeholder="2600"
+              autocomplete="off" required>
+            <span class="fuel-big-unit" aria-hidden="true">₽</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="fuel-repeat" id="fuelRepeat" type="button" hidden>
+        Повторить прошлую
+      </button>
+
+      <p class="fuel-calc" id="fuelCalc" aria-live="polite">
+        Введи литры и сумму чека — цену за литр посчитаем.
+      </p>
+
       <div class="fuel-field">
         <label for="odometer">Пробег, км</label>
-        <div class="fuel-input-row">
-          <input class="fuel-slider" id="odometerRange" type="range"
-            min="0" max="500000" step="1000" value="270000"
-            aria-label="Пробег на одометре, ползунок">
-          <input class="fuel-number" id="odometer" type="number" min="0"
-            max="10000000" step="1" placeholder="270000" required>
-        </div>
+        <input class="fuel-number" id="odometer" type="number"
+          inputmode="numeric" min="0" max="10000000" step="1"
+          placeholder="270000" autocomplete="off" required>
+        <p class="fuel-hint" id="fuelDistanceHint" hidden></p>
       </div>
 
-      <div class="fuel-field">
-        <label for="liters">Литры</label>
-        <div class="fuel-input-row">
-          <input class="fuel-slider" id="litersRange" type="range"
-            min="0.1" max="100" step="0.1" value="30"
-            aria-label="Количество литров, ползунок">
-          <input class="fuel-number" id="liters" type="number" min="0.01"
-            max="500" step="0.01" placeholder="30" required>
-        </div>
-      </div>
-
-      <div class="fuel-field fuel-price-field">
+      <details class="fuel-price-details">
+        <summary>Знаю только цену за литр</summary>
         <label for="fuelPrice">Цена за литр, ₽</label>
-        <div class="fuel-input-row">
-          <input class="fuel-slider" id="fuelPriceRange" type="range"
-            min="20" max="200" step="0.5" value="65.5"
-            aria-label="Цена за литр, ползунок">
-          <input class="fuel-number" id="fuelPrice" type="number" min="0.01"
-            max="100000" step="0.01" placeholder="65.50" required>
-        </div>
-      </div>
+        <input id="fuelPrice" type="number" inputmode="decimal"
+          min="0.01" max="100000" step="0.001" placeholder="65,00"
+          autocomplete="off">
+      </details>
+
+      <p class="form-error" id="fuelFormError" role="alert" hidden></p>
 
       <button type="submit">Сохранить заправку</button>
     </form>
@@ -1336,8 +1423,49 @@
         aria-label="Закрыть окно">×</button>
     </div>
     <div class="update-history">
+      <section class="update-version" aria-labelledby="updateVersion014">
+        <h3 id="updateVersion014">0.0.014</h3>
+        <ul class="install-guide-list">
+          <li>На телефоне окна добавления стали выше: шапка с крестиком закреплена сверху и больше не обрезается.</li>
+          <li>Крестик закрытия стал крупнее, ровно центрирован и учитывает безопасные отступы экрана.</li>
+          <li>Подписи полей в светлых темах «Бумага» и «Лёд» стали контрастнее и легче читаются.</li>
+        </ul>
+      </section>
+      <section class="update-version" aria-labelledby="updateVersion013">
+        <h3 id="updateVersion013">0.0.013</h3>
+        <ul class="install-guide-list">
+          <li>Новый облик: мягкие цветные градиенты на фоне, стеклянные панели и крупные скругления вместо жёсткой сетки.</li>
+          <li>Главная стала ярче: сводка разбита на цветные плитки, а быстрые действия получили свои акценты.</li>
+          <li>Заголовок и суммы теперь с градиентной заливкой, у кнопок — мягкое свечение.</li>
+          <li>Меню на компьютере — плавающая стеклянная панель, на телефоне — округлый нижний док.</li>
+          <li>Окна стали просторнее и полупрозрачными, поля и переключатели — мягче и современнее.</li>
+        </ul>
+      </section>
+      <section class="update-version" aria-labelledby="updateVersion012">
+        <h3 id="updateVersion012">0.0.012</h3>
+        <ul class="install-guide-list">
+          <li>Заправку стало проще записывать: укажи литры и сумму чека — цена за литр посчитается сама.</li>
+          <li>Пробег подставляется с прошлой заправки, а под полем видно, сколько километров проехано.</li>
+          <li>Кнопка «Повторить прошлую» заполняет объём и сумму прошлой заправки одним нажатием.</li>
+          <li>Вместо трёх ползунков — два крупных поля; цену за литр можно ввести вручную, если знаешь только её.</li>
+          <li>Две новые темы: «Полночь» с холодным неоном и «Закат» с медным акцентом. Палитра диаграммы подстраивается под тему.</li>
+          <li>Во всех темах появились акцентный градиент, мягкое свечение фона и подсветка крупных цифр.</li>
+        </ul>
+      </section>
+      <section class="update-version" aria-labelledby="updateVersion011">
+        <h3 id="updateVersion011">0.0.011</h3>
+        <ul class="install-guide-list">
+          <li>На главной появились быстрые действия: заправка, ТО, расход и документ добавляются одним нажатием.</li>
+          <li>Показатели на главной стали кнопками: из сводки можно сразу перейти к расходам, заправкам или плану ТО.</li>
+          <li>У расходов появилась категория. Статистика теперь группирует траты по категориям, а не по названиям, и подписи в диаграмме больше не обрезаются.</li>
+          <li>В длинной форме автомобиля кнопки сохранения и отмены всегда видны внизу окна.</li>
+          <li>При переключении разделов страница открывается с начала, а не с середины прошлого раздела.</li>
+          <li>Подписи и служебный текст стали контрастнее — их проще читать на любом экране.</li>
+          <li>Название установленного приложения на главном экране теперь «Мой гараж».</li>
+        </ul>
+      </section>
       <section class="update-version" aria-labelledby="updateVersion010">
-        <h3 id="updateVersion010">test 0.0.010</h3>
+        <h3 id="updateVersion010">0.0.010</h3>
         <ul class="install-guide-list">
           <li>Новая стандартная иллюстрация автомобиля — вид спереди, без фона, чёткая на экранах с высокой плотностью.</li>
           <li>Цвет перекрашивает только кузов: фары, стёкла, решётка, шины и эмблема остаются как есть, тени и блики сохраняются, а с тёмными цветами машина не превращается в сплошной силуэт.</li>
@@ -1347,7 +1475,7 @@
         </ul>
       </section>
       <section class="update-version" aria-labelledby="updateVersion009">
-        <h3 id="updateVersion009">test 0.0.009</h3>
+        <h3 id="updateVersion009">0.0.009</h3>
         <ul class="install-guide-list">
           <li>Приложение больше не начинается с готового Volkswagen: на главной кнопка «Добавить автомобиль», а марку можно выбрать из списка или вписать свою.</li>
           <li>Расшифровка VIN прямо на телефоне, без интернета: марка, страна и завод сборки, год модели и проверка контрольного знака. Марку, модель и год можно подставить в профиль одним нажатием.</li>
@@ -1362,7 +1490,7 @@
         </ul>
       </section>
       <section class="update-version" aria-labelledby="updateVersion008">
-        <h3 id="updateVersion008">test 0.0.008</h3>
+        <h3 id="updateVersion008">0.0.008</h3>
         <ul class="install-guide-list">
           <li>В разделе «ТО» появился каталог запчастей и артикулов: поиск, группировка по категориям, копирование артикула, поиск детали в интернете и редактирование.</li>
           <li>Экспорт теперь сохраняет фото автомобиля, каталог запчастей и тему; добавлен импорт резервной копии — с объединением или полной заменой данных.</li>
@@ -1377,7 +1505,7 @@
         </ul>
       </section>
       <section class="update-version" aria-labelledby="updateVersion007">
-        <h3 id="updateVersion007">test 0.0.007</h3>
+        <h3 id="updateVersion007">0.0.007</h3>
         <ul class="install-guide-list">
           <li>Добавлена навигация по пяти разделам и главная сводка автомобиля: пробег, общие траты, расход топлива, ТО и последние записи.</li>
           <li>Добавление заправок, расходов и ТО находится в соответствующих разделах; формы открываются отдельно и не загромождают экран.</li>
@@ -1391,7 +1519,7 @@
         </ul>
       </section>
       <section class="update-version" aria-labelledby="updateVersion006">
-        <h3 id="updateVersion006">test 0.0.006</h3>
+        <h3 id="updateVersion006">0.0.006</h3>
         <ul class="install-guide-list">
           <li>В виджете трат появилась круговая диаграмма с переключением между всеми тратами и расходами за выбранный месяц.</li>
           <li>Для расходов добавлен выбор даты; дата расходов и заправок при открытии форм синхронизируется с устройством.</li>
@@ -1403,20 +1531,20 @@
         </ul>
       </section>
       <section class="update-version" aria-labelledby="updateVersion005">
-        <h3 id="updateVersion005">test 0.0.005</h3>
+        <h3 id="updateVersion005">0.0.005</h3>
         <ul class="install-guide-list">
           <li>Дата заправки выбирается прокручиваемыми колёсами дня, месяца и года.</li>
         </ul>
       </section>
       <section class="update-version" aria-labelledby="updateVersion004">
-        <h3 id="updateVersion004">test 0.0.004</h3>
+        <h3 id="updateVersion004">0.0.004</h3>
         <ul class="install-guide-list">
           <li>На телефоне можно сразу открыть инструкции по установке и настройки уведомлений.</li>
           <li>Подключение уведомлений на Android повторяет запросы при временных сбоях сети.</li>
         </ul>
       </section>
       <section class="update-version" aria-labelledby="updateVersion003">
-        <h3 id="updateVersion003">test 0.0.003</h3>
+        <h3 id="updateVersion003">0.0.003</h3>
         <ul class="install-guide-list">
           <li>Настройки push-уведомлений теперь открываются отдельной кнопкой рядом с выбором темы.</li>
           <li>Добавлено предложение установить сайт на главный экран.</li>
@@ -1427,7 +1555,7 @@
         </ul>
       </section>
       <section class="update-version" aria-labelledby="updateVersion002">
-        <h3 id="updateVersion002">test 0.0.002</h3>
+        <h3 id="updateVersion002">0.0.002</h3>
         <ul class="install-guide-list">
           <li>Повышена надёжность подключения к серверу уведомлений: добавлены повторные попытки.</li>
           <li>Добавлены понятные подсказки, если на iPhone уведомления запрещены или не включены.</li>
@@ -1437,20 +1565,6 @@
   </dialog>
 
 <script>
-  // Яндекс Метрика: цели (сам счётчик подключён в <head>).
-  // Отправляются только названия действий, без содержимого записей.
-  const metrikaCounterId = 114084171;
-  function trackGoal(goal, params) {
-    try {
-      if (typeof window.ym === "function") {
-        window.ym(metrikaCounterId, "reachGoal", goal, params);
-      }
-    } catch (error) {
-      console.warn("Метрика: не удалось отправить цель", goal, error);
-    }
-  }
-  if (isInstalledApp()) trackGoal("opened_installed");
-
   // 1. Получаем элементы страницы
   const storageKey = "my-garage-expenses-v1";
   const fuelStorageKey = "my-garage-fuel-v1";
@@ -1483,12 +1597,59 @@
     { id: "medical", label: "Медицинская справка", short: "Медсправка" },
     { id: "other", label: "Другой документ", short: "Документ" }
   ];
+  // Категории нужны для статистики: название расхода у каждого своё,
+  // а категория одна и та же у похожих трат.
+  const expenseCategories = [
+    "Обслуживание", "Ремонт", "Запчасти", "Шины", "Страхование",
+    "Документы", "Уход", "Топливо", "Штрафы", "Другое"
+  ];
+  const expenseCategoryRules = [
+    { category: "Штрафы", words: ["штраф", "постановлен"] },
+    { category: "Страхование", words: ["осаго", "каско", "страх"] },
+    { category: "Документы", words: ["техосмотр", "диагностическ", "права",
+      "документ", "пошлин", "госпошлин"] },
+    { category: "Шины", words: ["шин", "колес", "диск", "резин", "протектор"] },
+    { category: "Топливо", words: ["топлив", "бензин", "дизель", "азс",
+      "заправ", "газ"] },
+    { category: "Уход", words: ["мойк", "омыва", "хими", "полир", "салон",
+      "чистк"] },
+    { category: "Обслуживание", words: ["масл", "фильтр", "колодк", "жидкост",
+      "свеч", "ремень", "грм", "обслуж", "то "] },
+    { category: "Ремонт", words: ["ремонт", "покрас", "сварк", "кузовн",
+      "двигател", "коробк"] },
+    { category: "Запчасти", words: ["запчаст", "деталь", "артикул"] }
+  ];
+  function guessExpenseCategory(name) {
+    const text = String(name || "").trim().toLocaleLowerCase("ru-RU")
+      .replace(/ё/g, "е");
+    if (!text) return "Другое";
+    const rule = expenseCategoryRules.find(entry =>
+      entry.words.some(word => text.includes(word)));
+    return rule ? rule.category : "Другое";
+  }
+  function normalizeExpenseCategory(value, name, kind) {
+    if (expenseCategories.includes(value)) return value;
+    return kind === "service" ? "Обслуживание" : guessExpenseCategory(name);
+  }
   const plateLatinToCyrillic = {
     A: "А", B: "В", E: "Е", K: "К", M: "М", H: "Н", O: "О", P: "Р",
     C: "С", T: "Т", Y: "У", X: "Х"
   };
   const dayCountForms = ["день", "дня", "дней"];
-  const appVersion = "test 0.0.010";
+  // Яндекс Метрика: цели (сам счётчик подключён в <head>).
+  // Отправляются только названия действий, без содержимого записей.
+  const metrikaCounterId = 114084171;
+  function trackGoal(goal, params) {
+    try {
+      if (typeof window.ym === "function") {
+        window.ym(metrikaCounterId, "reachGoal", goal, params);
+      }
+    } catch (error) {
+      console.warn("Метрика: не удалось отправить цель", goal, error);
+    }
+  }
+  if (isInstalledApp()) trackGoal("opened_installed");
+  const appVersion = "0.0.014";
   const partCategories = [
     "Двигатель", "Фильтры", "Масла и жидкости", "Тормоза",
     "Подвеска и рулевое", "Трансмиссия", "Электрика", "Кузов и оптика",
@@ -1497,7 +1658,9 @@
   const themeColorMeta = document.querySelector('meta[name="theme-color"]');
   let showAllServiceUpcoming = false;
   const themeOptions = [...document.querySelectorAll("[data-theme-option]")];
-  const availableThemes = ["graphite", "paper", "acid", "ice"];
+  const availableThemes = [
+    "graphite", "paper", "acid", "ice", "midnight", "ember"
+  ];
   const legacyThemes = {
     warm: "paper",
     dark: "graphite",
@@ -1515,6 +1678,8 @@
 
   function setActiveTab(tabId, focusTab = false) {
     if (!appTabIds.has(tabId)) return;
+    const targetPanel = appPanels.find(panel => panel.dataset.panel === tabId);
+    const switching = Boolean(targetPanel && targetPanel.hidden);
     appTabs.forEach(tab => {
       const isActive = tab.dataset.tab === tabId;
       tab.setAttribute("aria-selected", String(isActive));
@@ -1524,6 +1689,9 @@
     appPanels.forEach(panel => {
       panel.hidden = panel.dataset.panel !== tabId;
     });
+    // При переходе между разделами показываем начало страницы,
+    // а не середину предыдущего раздела.
+    if (switching) window.scrollTo({ top: 0, behavior: "auto" });
   }
 
   appTabs.forEach((tab, index) => {
@@ -1546,7 +1714,9 @@
     graphite: "Графит",
     paper: "Бумага",
     acid: "Неон",
-    ice: "Лёд"
+    ice: "Лёд",
+    midnight: "Полночь",
+    ember: "Закат"
   };
   const pushSettingsStorageKey = "my-garage-push-settings-v1";
   const pushApiBaseUrl = "https://my-garage-push.onrender.com/api/push";
@@ -1578,6 +1748,7 @@
   const form = document.getElementById("expenseForm");
   const nameInput = document.getElementById("name");
   const priceInput = document.getElementById("price");
+  const expenseCategoryInput = document.getElementById("expenseCategory");
   const showAllSpendButton = document.getElementById("showAllSpend");
   const showMonthlySpendButton =
     document.getElementById("showMonthlySpend");
@@ -1635,6 +1806,13 @@
   const saveCarButton = carForm.querySelector('button[type="submit"]');
 
   const fuelForm = document.getElementById("fuelForm");
+  const litersInput = document.getElementById("liters");
+  const fuelTotalInput = document.getElementById("fuelTotal");
+  const fuelPriceInput = document.getElementById("fuelPrice");
+  const fuelOdometerInput = document.getElementById("odometer");
+  const fuelCalc = document.getElementById("fuelCalc");
+  const fuelDistanceHint = document.getElementById("fuelDistanceHint");
+  const fuelFormError = document.getElementById("fuelFormError");
   const expenseDate = document.getElementById("expenseDate");
   const expenseDateWheels = [
     ...document.querySelectorAll("#expenseDatePicker [data-date-wheel]")
@@ -2167,6 +2345,27 @@
   document.getElementById("openServiceDialog").addEventListener(
     "click", () => openServiceEntryDialog()
   );
+  document.getElementById("quickAddFuel").addEventListener(
+    "click", openFuelEntryDialog
+  );
+  document.getElementById("quickAddService").addEventListener(
+    "click", () => openServiceEntryDialog()
+  );
+  document.getElementById("quickAddExpense").addEventListener(
+    "click", openExpenseEntryDialog
+  );
+  document.getElementById("quickAddDocument").addEventListener(
+    "click", () => openDocumentDialog()
+  );
+  document.getElementById("openExpensesFromHome").addEventListener(
+    "click", () => setActiveTab("expenses")
+  );
+  document.getElementById("openFuelFromHome").addEventListener(
+    "click", () => setActiveTab("fuel")
+  );
+  document.getElementById("openServiceFromHome").addEventListener(
+    "click", () => setActiveTab("service")
+  );
   document.getElementById("openMoreInstall").addEventListener(
     "click", () => installDialog.showModal()
   );
@@ -2342,10 +2541,12 @@
       id: cleanId(item.id),
       date: isValidDateString(item.date) ? item.date : "",
       name,
-      price
+      price,
+      category: normalizeExpenseCategory(item.category, name, item.kind)
     };
     if (item.kind === "service") {
       expense.kind = "service";
+      expense.category = "Обслуживание";
       expense.odometer = cleanNumber(item.odometer, 0, 2000000);
       expense.intervalKm = cleanNumber(item.intervalKm, 1, 1000000);
       expense.intervalMonths = cleanNumber(item.intervalMonths, 1, 600);
@@ -2924,6 +3125,8 @@
         applyTheme(previousTheme);
         alert("Не удалось сохранить тему оформления.");
       }
+      // Палитра диаграммы зависит от темы
+      renderExpenseChart();
       themeDialog.close();
     });
   });
@@ -2953,31 +3156,129 @@
     syncDateWheels(fuelDate, fuelDateWheels);
   }
 
-  function prefillFuelForm() {
-    const odometerInput = document.getElementById("odometer");
-    const odometerRange = document.getElementById("odometerRange");
-    const priceInput = document.getElementById("fuelPrice");
-    const priceRange = document.getElementById("fuelPriceRange");
-    const currentOdometer = getCurrentOdometer();
-    if (!odometerInput.value && currentOdometer >= 0) {
-      odometerInput.placeholder = String(currentOdometer);
-      odometerRange.value = String(
-        Math.min(Number(odometerRange.max), currentOdometer)
-      );
-    }
-    const latestFuel = [...fuelEntries].sort((a, b) =>
+  function roundTo(value, digits) {
+    const factor = 10 ** digits;
+    return Math.round(value * factor) / factor;
+  }
+
+  function getFuelNumber(input) {
+    const value = Number(input.value);
+    return Number.isFinite(value) && value > 0 ? value : 0;
+  }
+
+  function getLatestFuelEntry() {
+    return [...fuelEntries].sort((a, b) =>
       String(b.date || "").localeCompare(String(a.date || "")) ||
       Number(b.odometer) - Number(a.odometer)
     )[0];
-    const lastPrice = Number(latestFuel?.pricePerLiter);
-    if (!priceInput.value && Number.isFinite(lastPrice) && lastPrice > 0) {
-      priceInput.value = String(lastPrice);
-      priceRange.value = String(Math.min(
-        Number(priceRange.max),
-        Math.max(Number(priceRange.min), lastPrice)
-      ));
-    }
   }
+
+  function updateFuelDistanceHint() {
+    const previous = Number(getLatestFuelEntry()?.odometer);
+    const current = Number(fuelOdometerInput.value);
+    const distance = current - previous;
+    const show = Number.isFinite(previous) && previous > 0 &&
+      Number.isFinite(current) && distance > 0 && distance <= 100000;
+    fuelDistanceHint.hidden = !show;
+    fuelDistanceHint.textContent = show
+      ? `С прошлой заправки: ${formatNumber(distance)} км`
+      : "";
+  }
+
+  function updateFuelCalc() {
+    const liters = getFuelNumber(litersInput);
+    const total = getFuelNumber(fuelTotalInput);
+    const price = getFuelNumber(fuelPriceInput);
+    const effective = liters > 0 && total > 0 ? total / liters : price;
+    if (effective > 0) {
+      fuelCalc.innerHTML =
+        `Цена за литр: <strong>${formatDecimal(effective, 2)} ₽</strong>`;
+    } else {
+      fuelCalc.textContent =
+        "Введи литры и сумму чека — цену за литр посчитаем.";
+    }
+    updateFuelDistanceHint();
+  }
+
+  // Литры и сумма чека — главные: второе поле не трогаем,
+  // цену за литр пересчитываем. Цена нужна, когда одно из полей пустое.
+  function syncFuelNumbers(source) {
+    const liters = getFuelNumber(litersInput);
+    const total = getFuelNumber(fuelTotalInput);
+    const price = getFuelNumber(fuelPriceInput);
+
+    if (source === "liters" && liters > 0) {
+      if (total > 0) {
+        fuelPriceInput.value = String(roundTo(total / liters, 3));
+      } else if (price > 0) {
+        fuelTotalInput.value = String(roundTo(liters * price, 2));
+      }
+    } else if (source === "total" && total > 0) {
+      if (liters > 0) {
+        fuelPriceInput.value = String(roundTo(total / liters, 3));
+      } else if (price > 0) {
+        litersInput.value = String(roundTo(total / price, 2));
+      }
+    } else if (source === "price" && price > 0) {
+      if (liters > 0) {
+        fuelTotalInput.value = String(roundTo(liters * price, 2));
+      } else if (total > 0) {
+        litersInput.value = String(roundTo(total / price, 2));
+      }
+    }
+    updateFuelCalc();
+  }
+
+  function prefillFuelForm() {
+    const latest = getLatestFuelEntry();
+    const lastPrice = Number(latest?.pricePerLiter);
+    const lastLiters = Number(latest?.liters);
+    const lastOdometer = Number(latest?.odometer);
+    const currentOdometer = getCurrentOdometer();
+    const repeatButton = document.getElementById("fuelRepeat");
+
+    if (!fuelPriceInput.value && Number.isFinite(lastPrice) && lastPrice > 0) {
+      fuelPriceInput.value = String(roundTo(lastPrice, 3));
+    }
+    if (!fuelOdometerInput.value) {
+      const base = Math.max(
+        Number.isFinite(lastOdometer) && lastOdometer > 0 ? lastOdometer : 0,
+        Number.isFinite(currentOdometer) && currentOdometer > 0
+          ? currentOdometer
+          : 0
+      );
+      if (base > 0) fuelOdometerInput.value = String(base);
+    }
+    if (repeatButton) {
+      const canRepeat = Number.isFinite(lastLiters) && lastLiters > 0 &&
+        Number.isFinite(lastPrice) && lastPrice > 0;
+      repeatButton.hidden = !canRepeat;
+      repeatButton.textContent = canRepeat
+        ? `Повторить прошлую: ${formatNumber(lastLiters)} л · ` +
+          money(roundTo(lastLiters * lastPrice, 2))
+        : "";
+    }
+    fuelFormError.hidden = true;
+    fuelFormError.textContent = "";
+    updateFuelCalc();
+  }
+
+  document.getElementById("fuelRepeat").addEventListener("click", () => {
+    const latest = getLatestFuelEntry();
+    if (!latest) return;
+    const liters = Number(latest.liters);
+    const price = Number(latest.pricePerLiter);
+    if (!Number.isFinite(liters) || liters <= 0) return;
+    litersInput.value = String(roundTo(liters, 2));
+    fuelPriceInput.value = Number.isFinite(price) && price > 0
+      ? String(roundTo(price, 3))
+      : "";
+    fuelTotalInput.value = Number.isFinite(price) && price > 0
+      ? String(roundTo(liters * price, 2))
+      : "";
+    updateFuelCalc();
+    litersInput.focus();
+  });
   document.getElementById("openFuelDialogFromTab").addEventListener(
     "click", openFuelEntryDialog
   );
@@ -3626,7 +3927,16 @@
 
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || "[]");
-    if (Array.isArray(saved)) expenses = saved;
+    if (Array.isArray(saved)) {
+      expenses = saved
+        .filter(item => item && typeof item === "object")
+        .map(item => ({
+          ...item,
+          category: normalizeExpenseCategory(
+            item.category, item.name, item.kind
+          )
+        }));
+    }
   } catch (error) {
     console.warn("Не удалось загрузить расходы", error);
   }
@@ -3681,7 +3991,7 @@
     const amount = Number(value);
     return (Number.isFinite(amount) ? amount : 0).toLocaleString("ru-RU", {
       maximumFractionDigits: 2
-    }) + " ₽";
+    }) + "\u00A0₽";
   }
 
   function formatNumber(value, maximumFractionDigits = 2) {
@@ -5014,7 +5324,10 @@
     const dateLabel = /^\d{4}-\d{2}-\d{2}$/.test(item.date || "")
       ? item.date.split("-").reverse().join(".") + " · "
       : "";
-    price.textContent = dateLabel + money(item.price);
+    price.textContent = dateLabel + money(item.price) +
+      (item.kind === "service"
+        ? ""
+        : ` · ${normalizeExpenseCategory(item.category, item.name)}`);
 
     info.append(title, price);
 
@@ -5063,18 +5376,19 @@
       /^\d{4}-\d{2}-\d{2}$/.test(item.date || "") &&
       item.date.slice(0, 7) === selectedMonth
     ));
-    const totalsByName = new Map();
+    const totalsByCategory = new Map();
     periodExpenses.forEach(item => {
-      const name = String(item.name || "Без названия").trim() || "Без названия";
       const amount = Number(item.price);
       if (!Number.isFinite(amount) || amount <= 0) return;
 
-      const key = name.toLocaleLowerCase("ru-RU");
-      const existing = totalsByName.get(key);
+      const category = normalizeExpenseCategory(
+        item.category, item.name, item.kind
+      );
+      const existing = totalsByCategory.get(category);
       if (existing) {
         existing.amount += amount;
       } else {
-        totalsByName.set(key, { name, amount });
+        totalsByCategory.set(category, { name: category, amount });
       }
     });
 
@@ -5091,12 +5405,12 @@
     }, 0);
     document.getElementById("homeTotal").textContent = money(allTimeTotal);
     if (fuelTotal > 0) {
-      const key = "заправки";
-      const existing = totalsByName.get(key);
+      const key = "Топливо";
+      const existing = totalsByCategory.get(key);
       if (existing) {
         existing.amount += fuelTotal;
       } else {
-        totalsByName.set(key, { name: "Заправки", amount: fuelTotal });
+        totalsByCategory.set(key, { name: "Топливо", amount: fuelTotal });
       }
     }
 
@@ -5142,7 +5456,7 @@
       `Расходов: ${periodExpenses.length} · ` +
       `заправок: ${periodFuelEntries.length}`;
 
-    const totals = [...totalsByName.values()].sort(
+    const totals = [...totalsByCategory.values()].sort(
       (a, b) => b.amount - a.amount
     );
     if (totals.length === 0) {
@@ -5159,15 +5473,20 @@
     const visibleTotals = totals.slice(0, 5);
     if (totals.length > 5) {
       visibleTotals.push({
-        name: "Другие расходы",
+        name: "Другие категории",
         amount: totals.slice(5).reduce((sum, item) => sum + item.amount, 0)
       });
     }
 
-    const colors = [
+    // Палитра диаграммы берётся из токенов темы
+    const themeStyles = getComputedStyle(document.body);
+    const fallbackColors = [
       "#4f8d82", "#d18b45", "#8175b5",
       "#c86f79", "#5687b5", "#879447"
     ];
+    const colors = fallbackColors.map((fallback, index) =>
+      themeStyles.getPropertyValue(`--chart-${index + 1}`).trim() || fallback
+    );
     let percentage = 0;
     const gradient = visibleTotals.map((item, index) => {
       const start = percentage;
@@ -5901,7 +6220,8 @@
       id: createId(),
       date,
       name,
-      price
+      price,
+      category: normalizeExpenseCategory(expenseCategoryInput.value, name)
     }];
 
     if (save()) {
@@ -6070,6 +6390,7 @@
       date,
       name,
       price,
+      category: "Обслуживание",
       kind: "service",
       odometer,
       intervalKm,
@@ -6251,27 +6572,27 @@
     });
   });
 
-  function connectFuelSlider(sliderId, inputId) {
-    const slider = document.getElementById(sliderId);
-    const input = document.getElementById(inputId);
-
-    slider.addEventListener("input", () => {
-      input.value = slider.value;
-    });
-
-    input.addEventListener("input", () => {
-      if (input.value === "") return;
-      const value = Number(input.value);
-      slider.value = Math.min(
-        Number(slider.max),
-        Math.max(Number(slider.min), value)
-      );
-    });
+  function clearFuelError() {
+    fuelFormError.hidden = true;
+    fuelFormError.textContent = "";
   }
 
-  connectFuelSlider("odometerRange", "odometer");
-  connectFuelSlider("litersRange", "liters");
-  connectFuelSlider("fuelPriceRange", "fuelPrice");
+  litersInput.addEventListener("input", () => {
+    clearFuelError();
+    syncFuelNumbers("liters");
+  });
+  fuelTotalInput.addEventListener("input", () => {
+    clearFuelError();
+    syncFuelNumbers("total");
+  });
+  fuelPriceInput.addEventListener("input", () => {
+    clearFuelError();
+    syncFuelNumbers("price");
+  });
+  fuelOdometerInput.addEventListener("input", () => {
+    clearFuelError();
+    updateFuelDistanceHint();
+  });
 
   datePickers.forEach(({ input, wheels }) => setDeviceDate(input, wheels));
 
@@ -6280,34 +6601,33 @@
     event.preventDefault();
 
     const date = fuelDate.value;
-    const odometer = Number(
-      document.getElementById("odometer").value
-    );
-    const liters = Number(
-      document.getElementById("liters").value
-    );
-    const pricePerLiter = Number(
-      document.getElementById("fuelPrice").value
-    );
+    const odometer = Number(fuelOdometerInput.value);
+    const liters = getFuelNumber(litersInput);
+    const total = getFuelNumber(fuelTotalInput);
+    // Цена за литр — производная от суммы чека и объёма.
+    // Храним без округления, чтобы итог совпадал с чеком до копейки.
+    const pricePerLiter = liters > 0 && total > 0
+      ? roundTo(total / liters, 6)
+      : getFuelNumber(fuelPriceInput);
 
-    if (
-      !date ||
-      !Number.isInteger(odometer) ||
-      odometer < 0 ||
-      odometer > 10000000 ||
-      !Number.isFinite(liters) ||
-      liters <= 0 ||
-      liters > 500 ||
-      !Number.isFinite(pricePerLiter) ||
-      pricePerLiter <= 0 ||
-      pricePerLiter > 100000
-    ) {
-      alert("Проверь дату, пробег, литры и цену.");
-      return;
-    }
+    const error =
+      !date
+        ? "Укажи дату заправки."
+        : !Number.isInteger(odometer) || odometer < 0 || odometer > 10000000
+          ? "Укажи пробег целым числом."
+          : !(liters > 0 && liters <= 500)
+            ? "Укажи, сколько литров залито."
+            : !(total > 0 && total <= 10000000)
+              ? "Укажи сумму чека."
+              : !(pricePerLiter > 0 && pricePerLiter <= 100000)
+                ? "Проверь цену за литр."
+                : fuelEntries.some(item => item.odometer === odometer)
+                  ? "Заправка с таким пробегом уже есть — поправь пробег."
+                  : "";
 
-    if (fuelEntries.some(item => item.odometer === odometer)) {
-      alert("Заправка с таким пробегом уже существует.");
+    if (error) {
+      fuelFormError.textContent = error;
+      fuelFormError.hidden = false;
       return;
     }
 
@@ -6323,6 +6643,7 @@
 
     if (saveFuel()) {
       fuelForm.reset();
+      fuelFormError.hidden = true;
       setDeviceDate(fuelDate, fuelDateWheels);
       render();
       fuelDialog.close();
@@ -6829,11 +7150,22 @@
     const sorted = getSortedDocuments();
     documentsList.replaceChildren(...sorted.map(createDocumentRow));
     if (sorted.length === 0) {
-      const empty = document.createElement("p");
-      empty.className = "empty";
-      empty.textContent =
+      const empty = document.createElement("div");
+      empty.className = "empty empty-action";
+      const text = document.createElement("p");
+      text.textContent =
         "Добавь ОСАГО, диагностическую карту или права — здесь будет видно, " +
         "сколько дней осталось до конца срока.";
+      const addButton = document.createElement("button");
+      addButton.type = "button";
+      addButton.className = "card-add-button";
+      addButton.setAttribute("aria-haspopup", "dialog");
+      addButton.setAttribute("aria-controls", "documentDialog");
+      addButton.innerHTML =
+        '<svg class="icon" width="18" height="18" aria-hidden="true">' +
+        '<use href="#i-plus"/></svg>Добавить документ';
+      addButton.addEventListener("click", () => openDocumentDialog());
+      empty.append(text, addButton);
       documentsList.append(empty);
     }
     const hint = document.getElementById("moreDocumentsHint");
