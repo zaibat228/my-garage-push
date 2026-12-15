@@ -20,7 +20,7 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
   <link rel="manifest" href="./site.webmanifest">
-  <link rel="stylesheet" href="./app.css?v=0.0.015">
+  <link rel="stylesheet" href="./app.css?v=0.0.016">
   <!-- Yandex.Metrika counter -->
   <script type="text/javascript">
     (function(m,e,t,r,i,k,a){
@@ -436,35 +436,76 @@
           <svg class="icon" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg> Добавить заправку
         </button>
       </div>
-      <section class="card">
+      <section class="card fuel-hero" aria-labelledby="fuelHeroLabel">
+        <div class="fuel-hero-copy">
+          <span class="label" id="fuelHeroLabel">Средний расход</span>
+          <p class="fuel-hero-value">
+            <strong id="fuelTabConsumption">—</strong>
+          </p>
+          <p class="fuel-hero-note" id="fuelHeroHint">
+            Расход считается между заправками до полного бака.
+          </p>
+          <div class="fuel-hero-badges">
+            <span class="fuel-delta" id="fuelDelta" hidden></span>
+            <span class="fuel-range" id="fuelRange" hidden></span>
+          </div>
+        </div>
+        <div class="fuel-spark" id="fuelSpark" aria-hidden="true"></div>
+      </section>
+
+      <section class="card" aria-label="Сводка по заправкам">
         <div class="journal-metrics journal-metrics-4">
           <div class="journal-metric">
             <span class="muted">Заправок</span>
             <strong id="fuelEntryCount">0</strong>
+            <span class="metric-sub" id="fuelMonthCount"></span>
           </div>
           <div class="journal-metric">
             <span class="muted">Потрачено на топливо</span>
             <strong id="fuelSpendTotal">0 ₽</strong>
+            <span class="metric-sub" id="fuelSpendSub"></span>
           </div>
           <div class="journal-metric">
-            <span class="muted">Средний расход</span>
-            <strong id="fuelTabConsumption">—</strong>
+            <span class="muted">Цена за литр</span>
+            <strong id="fuelAvgPrice">—</strong>
+            <span class="metric-sub" id="fuelPriceSub"></span>
           </div>
           <div class="journal-metric">
-            <span class="muted">Топливо на 1 км</span>
-            <strong id="fuelCostPerKm">—</strong>
+            <span class="muted">Стоимость 100 км</span>
+            <strong id="fuelCost100">—</strong>
+            <span class="metric-sub" id="fuelCostSub"></span>
           </div>
         </div>
       </section>
+
       <section class="card fuel-chart-card" aria-labelledby="fuelChartTitle">
         <div class="fuel-chart-heading">
-          <h3 id="fuelChartTitle">Динамика расхода</h3>
-          <span class="fuel-chart-unit">л / 100 км</span>
+          <h3 id="fuelChartTitle">Динамика</h3>
+          <div class="fuel-chart-toggle" role="group"
+            aria-label="Что показать на графике">
+            <button type="button" data-fuel-chart="consumption"
+              aria-pressed="true">Расход</button>
+            <button type="button" data-fuel-chart="price"
+              aria-pressed="false">Цена</button>
+          </div>
         </div>
         <div id="fuelChart" aria-live="polite"></div>
       </section>
+
+      <section class="card fuel-months-card" aria-labelledby="fuelMonthsTitle">
+        <div class="fuel-chart-heading">
+          <h3 id="fuelMonthsTitle">Траты по месяцам</h3>
+        </div>
+        <div class="fuel-months" id="fuelMonths"></div>
+      </section>
+
       <section class="card journal-recent-card">
-        <h3>Последние заправки</h3>
+        <div class="fuel-recent-heading">
+          <h3>Последние заправки</h3>
+          <button class="fuel-csv-button" id="exportFuelCsv" type="button">
+            Скачать CSV
+          </button>
+        </div>
         <div id="fuelRecent"></div>
         <details class="journal-history-disclosure" id="fuelHistoryDisclosure">
           <summary id="fuelHistorySummary">Вся история заправок</summary>
@@ -633,11 +674,18 @@
 
   <footer class="app-version muted">
     <button class="version-link" id="openUpdateDialog" type="button"
-      aria-haspopup="dialog" aria-controls="updateDialog">0.0.015</button>
+      aria-haspopup="dialog" aria-controls="updateDialog">0.0.016</button>
     <span class="app-version-separator" aria-hidden="true">·</span>
     <button class="version-link" id="openAuthorsDialog" type="button"
       aria-haspopup="dialog" aria-controls="authorsDialog">© 2026 Андрей Морозов</button>
   </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span class="toast-text" id="toastText"></span>
+    <button class="toast-action" id="toastAction" type="button" hidden>
+      Отменить
+    </button>
+  </div>
 
   <dialog class="entry-dialog settings-dialog" id="themeDialog"
     aria-labelledby="themeDialogTitle">
@@ -926,6 +974,12 @@
               <label for="carBodyInput">Кузов</label>
               <select id="carBodyInput"></select>
             </div>
+            <div class="car-field">
+              <label for="carTankInput"><span class="field-caption">Объём бака, л
+                <span class="muted">(необязательно)</span></span></label>
+              <input id="carTankInput" type="number" inputmode="decimal"
+                min="20" max="200" step="0.1" placeholder="Например, 60">
+            </div>
           </div>
         </details>
       </fieldset>
@@ -1126,6 +1180,31 @@
           inputmode="numeric" min="0" max="10000000" step="1"
           placeholder="270000" autocomplete="off" required>
         <p class="fuel-hint" id="fuelDistanceHint" hidden></p>
+        <p class="fuel-hint fuel-warning" id="fuelWarning" hidden></p>
+      </div>
+
+      <div class="fuel-extra">
+        <div class="fuel-extra-grid">
+          <div class="fuel-field">
+            <label for="fuelStation"><span class="field-caption">АЗС
+              <span class="muted">(необязательно)</span></span></label>
+            <input id="fuelStation" list="fuelStations" maxlength="24"
+              autocomplete="off" placeholder="Лукойл, Газпромнефть…">
+            <datalist id="fuelStations"></datalist>
+          </div>
+          <div class="fuel-field">
+            <span class="field-caption">Тип топлива</span>
+            <div class="fuel-type-chips" id="fuelTypeChips" role="group"
+              aria-label="Тип топлива"></div>
+          </div>
+        </div>
+        <label class="fuel-full-toggle" for="fuelFull">
+          <input id="fuelFull" type="checkbox" checked>
+          <span class="fuel-full-copy">
+            <strong>Полный бак</strong>
+            <span class="muted">Расход считается между полными баками</span>
+          </span>
+        </label>
       </div>
 
       <details class="fuel-price-details">
@@ -1423,6 +1502,16 @@
         aria-label="Закрыть окно">×</button>
     </div>
     <div class="update-history">
+      <section class="update-version" aria-labelledby="updateVersion016">
+        <h3 id="updateVersion016">0.0.016</h3>
+        <ul class="install-guide-list">
+          <li>Заправки стали умнее: можно отметить «полный бак», указать АЗС и тип топлива.</li>
+          <li>Расход теперь честно считается между полными баками с учётом промежуточных доливов.</li>
+          <li>На вкладке «Топливо» появились средний расход, сравнение с прошлыми заправками и запас хода.</li>
+          <li>График переключается между расходом и ценой за литр, а траты показаны по месяцам.</li>
+          <li>Заправку можно изменить, выгрузить все заправки в CSV или вернуть удалённую кнопкой «Отменить».</li>
+        </ul>
+      </section>
       <section class="update-version" aria-labelledby="updateVersion015">
         <h3 id="updateVersion015">0.0.015</h3>
         <ul class="install-guide-list">
@@ -1658,12 +1747,13 @@
     }
   }
   if (isInstalledApp()) trackGoal("opened_installed");
-  const appVersion = "0.0.015";
+  const appVersion = "0.0.016";
   const partCategories = [
     "Двигатель", "Фильтры", "Масла и жидкости", "Тормоза",
     "Подвеска и рулевое", "Трансмиссия", "Электрика", "Кузов и оптика",
     "Шины и диски", "Салон", "Другое"
   ];
+  const fuelTypeOptions = ["АИ-92", "АИ-95", "АИ-98", "АИ-100", "ДТ", "Газ"];
   const themeColorMeta = document.querySelector('meta[name="theme-color"]');
   let showAllServiceUpcoming = false;
   const themeOptions = [...document.querySelectorAll("[data-theme-option]")];
@@ -1786,6 +1876,7 @@
   const carMakeInput = document.getElementById("carMakeInput");
   const carModelInput = document.getElementById("carModelInput");
   const carColorInput = document.getElementById("carColorInput");
+  const carTankInput = document.getElementById("carTankInput");
   const carColorSwatches = [
     ...document.querySelectorAll(".car-color-swatch")
   ];
@@ -1821,7 +1912,16 @@
   const fuelOdometerInput = document.getElementById("odometer");
   const fuelCalc = document.getElementById("fuelCalc");
   const fuelDistanceHint = document.getElementById("fuelDistanceHint");
+  const fuelWarning = document.getElementById("fuelWarning");
   const fuelFormError = document.getElementById("fuelFormError");
+  const fuelDialogTitle = document.getElementById("fuelDialogTitle");
+  const fuelSubmitButton = fuelForm.querySelector('button[type="submit"]');
+  const fuelStationInput = document.getElementById("fuelStation");
+  const fuelStationsList = document.getElementById("fuelStations");
+  const fuelFullInput = document.getElementById("fuelFull");
+  const fuelTypeChips = document.getElementById("fuelTypeChips");
+  let editingFuelId = null;
+  let fuelChartMode = "consumption";
   const expenseDate = document.getElementById("expenseDate");
   const expenseDateWheels = [
     ...document.querySelectorAll("#expenseDatePicker [data-date-wheel]")
@@ -2577,7 +2677,10 @@
       date: isValidDateString(item.date) ? item.date : "",
       odometer,
       liters,
-      pricePerLiter
+      pricePerLiter,
+      isFull: item.isFull !== false,
+      fuelType: fuelTypeOptions.includes(item.fuelType) ? item.fuelType : "",
+      station: cleanText(item.station, 24)
     };
   }
 
@@ -2647,7 +2750,8 @@
       fuel: "",
       transmission: "",
       drive: "",
-      body: ""
+      body: "",
+      tank: null
     };
   }
 
@@ -2664,6 +2768,8 @@
     }
     if (typeof value.plate === "string") details.plate = normalizePlate(value.plate);
     details.engine = cleanText(value.engine, 60);
+    const tank = cleanNumber(value.tank, 20, 200);
+    details.tank = tank === null ? null : Math.round(tank * 10) / 10;
     Object.keys(carSpecOptions).forEach(key => {
       details[key] = carSpecOptions[key].includes(value[key]) ? value[key] : "";
     });
@@ -3158,9 +3264,89 @@
   document.getElementById("openCarDialog").addEventListener(
     "click", () => openCarProfileDialog()
   );
-  function openFuelEntryDialog() {
-    setDeviceDate(fuelDate, fuelDateWheels);
-    prefillFuelForm();
+  function getFuelTypeValue() {
+    const active = fuelTypeChips.querySelector(
+      'button[aria-pressed="true"]'
+    );
+    return active ? active.dataset.fuelType : "";
+  }
+
+  function setFuelTypeValue(value) {
+    fuelTypeChips.querySelectorAll("button").forEach(button => {
+      button.setAttribute(
+        "aria-pressed", String(button.dataset.fuelType === value)
+      );
+    });
+  }
+
+  function renderFuelStations() {
+    const stations = [...new Set(
+      fuelEntries.map(item => item.station).filter(Boolean)
+    )].sort((a, b) => a.localeCompare(b, "ru"));
+    fuelStationsList.replaceChildren(...stations.map(station => {
+      const option = document.createElement("option");
+      option.value = station;
+      return option;
+    }));
+  }
+
+  fuelTypeChips.replaceChildren(...fuelTypeOptions.map(type => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.fuelType = type;
+    button.setAttribute("aria-pressed", "false");
+    button.textContent = type;
+    button.addEventListener("click", () => {
+      setFuelTypeValue(getFuelTypeValue() === type ? "" : type);
+      updateFuelWarnings();
+    });
+    return button;
+  }));
+
+  function openFuelEntryDialog(entry) {
+    if (!entry || !entry.id) entry = null;
+    editingFuelId = entry ? entry.id : null;
+    fuelForm.reset();
+    fuelFormError.hidden = true;
+    fuelFormError.textContent = "";
+    fuelDialogTitle.textContent = entry
+      ? "Изменить заправку"
+      : "Новая заправка";
+    fuelSubmitButton.textContent = entry
+      ? "Сохранить изменения"
+      : "Сохранить заправку";
+    renderFuelStations();
+
+    if (entry) {
+      fuelDate.value = /^\d{4}-\d{2}-\d{2}$/.test(entry.date || "")
+        ? entry.date
+        : "";
+      if (fuelDate.value) {
+        renderDatePicker(fuelDate, fuelDateWheels);
+      } else {
+        setDeviceDate(fuelDate, fuelDateWheels);
+      }
+      fuelOdometerInput.value = String(entry.odometer);
+      litersInput.value = String(entry.liters);
+      fuelTotalInput.value = String(
+        roundTo(Number(entry.liters) * Number(entry.pricePerLiter), 2)
+      );
+      fuelPriceInput.value = String(
+        roundTo(Number(entry.pricePerLiter), 3)
+      );
+      fuelStationInput.value = entry.station || "";
+      fuelFullInput.checked = entry.isFull !== false;
+      setFuelTypeValue(entry.fuelType || "");
+      document.getElementById("fuelRepeat").hidden = true;
+      updateFuelCalc();
+    } else {
+      setDeviceDate(fuelDate, fuelDateWheels);
+      fuelFullInput.checked = true;
+      setFuelTypeValue("");
+      prefillFuelForm();
+    }
+
+    updateFuelWarnings();
     fuelDialog.showModal();
     syncDateWheels(fuelDate, fuelDateWheels);
   }
@@ -3182,8 +3368,15 @@
     )[0];
   }
 
+  function getPreviousFuelEntry(excludeId = null) {
+    return [...fuelEntries]
+      .filter(item => item.id !== excludeId)
+      .sort((a, b) => Number(b.odometer) - Number(a.odometer))[0] || null;
+  }
+
   function updateFuelDistanceHint() {
-    const previous = Number(getLatestFuelEntry()?.odometer);
+    const previousEntry = getPreviousFuelEntry(editingFuelId);
+    const previous = Number(previousEntry?.odometer);
     const current = Number(fuelOdometerInput.value);
     const distance = current - previous;
     const show = Number.isFinite(previous) && previous > 0 &&
@@ -3192,6 +3385,58 @@
     fuelDistanceHint.textContent = show
       ? `С прошлой заправки: ${formatNumber(distance)} км`
       : "";
+  }
+
+  function updateFuelWarnings() {
+    const messages = [];
+    const current = Number(fuelOdometerInput.value);
+    const previousEntry = getPreviousFuelEntry(editingFuelId);
+    const previous = Number(previousEntry?.odometer);
+    if (Number.isFinite(current) && current > 0 &&
+        Number.isFinite(previous) && previous > 0 && current < previous) {
+      messages.push(
+        `Пробег не больше, чем у заправки на ` +
+        `${formatNumber(previous, 0)} км, — проверь значение.`
+      );
+    }
+
+    const liters = getFuelNumber(litersInput);
+    if (fuelFullInput.checked && liters > 0 &&
+        Number.isFinite(current) && Number.isFinite(previous) &&
+        current > previous) {
+      const draft = {
+        id: "draft",
+        date: fuelDate.value,
+        odometer: current,
+        liters,
+        pricePerLiter: 1,
+        isFull: true,
+        fuelType: getFuelTypeValue(),
+        station: ""
+      };
+      const intervals = getFuelIntervals(
+        [...fuelEntries.filter(item => item.id !== editingFuelId), draft]
+          .sort((a, b) => Number(a.odometer) - Number(b.odometer))
+      );
+      const last = intervals[intervals.length - 1];
+      if (last && last.to.id === "draft" && intervals.length >= 3) {
+        const others = intervals.slice(0, -1).slice(-5);
+        const average = others.reduce(
+          (sum, interval) => sum + interval.consumption, 0
+        ) / others.length;
+        if (average > 0 &&
+            Math.abs(last.consumption / average - 1) > 0.3) {
+          messages.push(
+            `${formatDecimal(last.consumption, 1)} л/100 км — сильно ` +
+            `отличается от среднего ${formatDecimal(average, 1)}. ` +
+            `Проверь литры и пробег.`
+          );
+        }
+      }
+    }
+
+    fuelWarning.hidden = messages.length === 0;
+    fuelWarning.textContent = messages.join(" ");
   }
 
   function updateFuelCalc() {
@@ -3207,6 +3452,7 @@
         "Введи литры и сумму чека — цену за литр посчитаем.";
     }
     updateFuelDistanceHint();
+    updateFuelWarnings();
   }
 
   // Литры и сумма чека — главные: второе поле не трогаем,
@@ -3246,9 +3492,6 @@
     const currentOdometer = getCurrentOdometer();
     const repeatButton = document.getElementById("fuelRepeat");
 
-    if (!fuelPriceInput.value && Number.isFinite(lastPrice) && lastPrice > 0) {
-      fuelPriceInput.value = String(roundTo(lastPrice, 3));
-    }
     if (!fuelOdometerInput.value) {
       const base = Math.max(
         Number.isFinite(lastOdometer) && lastOdometer > 0 ? lastOdometer : 0,
@@ -3257,6 +3500,12 @@
           : 0
       );
       if (base > 0) fuelOdometerInput.value = String(base);
+    }
+    if (!fuelStationInput.value && latest?.station) {
+      fuelStationInput.value = latest.station;
+    }
+    if (!getFuelTypeValue() && latest?.fuelType) {
+      setFuelTypeValue(latest.fuelType);
     }
     if (repeatButton) {
       const canRepeat = Number.isFinite(lastLiters) && lastLiters > 0 &&
@@ -3285,6 +3534,9 @@
     fuelTotalInput.value = Number.isFinite(price) && price > 0
       ? String(roundTo(liters * price, 2))
       : "";
+    if (latest.station) fuelStationInput.value = latest.station;
+    setFuelTypeValue(latest.fuelType || "");
+    fuelFullInput.checked = latest.isFull !== false;
     updateFuelCalc();
     litersInput.focus();
   });
@@ -3329,6 +3581,40 @@
     pendingDeleteAction = action;
     deleteConfirmDialog.showModal();
   }
+
+  // Всплывающее уведомление с кнопкой «Отменить»
+  const toast = document.getElementById("toast");
+  const toastText = document.getElementById("toastText");
+  const toastAction = document.getElementById("toastAction");
+  let toastTimer = null;
+  let toastCallback = null;
+
+  function hideToast() {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    toastCallback = null;
+    toast.hidden = true;
+    toastAction.hidden = true;
+  }
+
+  function showToast(message, actionLabel = "", action = null, timeout = 5000) {
+    clearTimeout(toastTimer);
+    toastText.textContent = message;
+    toastCallback = action;
+    toastAction.hidden = !action;
+    toastAction.textContent = actionLabel || "Отменить";
+    toast.hidden = false;
+    toastTimer = setTimeout(hideToast, timeout);
+  }
+
+  toastAction.addEventListener("click", () => {
+    const action = toastCallback;
+    hideToast();
+    if (action) action();
+  });
+  toast.addEventListener("click", event => {
+    if (event.target === toast) hideToast();
+  });
 
   carDialog.addEventListener("close", renderCar);
   carColorInput.addEventListener("input", updateCarColorPreview);
@@ -4263,6 +4549,7 @@
       carDetails.body,
       carDetails.engine,
       carDetails.fuel,
+      carDetails.tank ? `Бак ${formatNumber(carDetails.tank)} л` : "",
       carDetails.transmission,
       carDetails.drive ? `${carDetails.drive} привод` : ""
     ].filter(Boolean);
@@ -4897,6 +5184,7 @@
     carYearInput.value = carDetails.year ? String(carDetails.year) : "";
     carPlateInput.value = formatPlateForInput(carDetails.plate);
     carEngineInput.value = carDetails.engine;
+    carTankInput.value = carDetails.tank ? String(carDetails.tank) : "";
     Object.entries(carSpecSelects).forEach(([key, select]) => {
       select.value = carDetails[key];
     });
@@ -5173,10 +5461,21 @@
       );
       return;
     }
+    const tankText = carTankInput.value.trim();
+    const tankValue = tankText ? Number(tankText) : null;
+    if (carTankInput.validity.badInput || (tankText && (
+      !Number.isFinite(tankValue) || tankValue < 20 || tankValue > 200
+    ))) {
+      showCarFormError(
+        "Объём бака — число от 20 до 200 литров.", carTankInput
+      );
+      return;
+    }
     const nextDetails = sanitizeCarDetails({
       vin: vinDecoded.kind === "vin" ? vinDecoded.vin : vinDecoded.value,
       year: yearValue,
       plate: carPlateInput.value,
+      tank: tankValue,
       ...getCarSpecValues()
     });
 
@@ -5242,6 +5541,7 @@
       carPhotoCrop = nextPhotoCrop;
       carDetails = nextDetails;
       renderCar();
+      renderFuel();
       carDialog.close();
       renderBackupStatus();
       trackGoal("car_saved");
@@ -5569,87 +5869,191 @@
     return getOdometerInfo().value;
   }
 
+  // Расход считаем между заправками до полного бака: суммируем все
+  // литры от прошлого полного бака до текущего и делим на путь.
+  function getFuelIntervals(sortedEntries) {
+    const fullEntries = sortedEntries.filter(item => item.isFull !== false);
+    const intervals = [];
+    for (let index = 1; index < fullEntries.length; index += 1) {
+      const previous = fullEntries[index - 1];
+      const current = fullEntries[index];
+      const distance = Number(current.odometer) - Number(previous.odometer);
+      if (!(distance > 0)) continue;
+      if (previous.fuelType && current.fuelType &&
+          previous.fuelType !== current.fuelType) continue;
+      const liters = sortedEntries
+        .filter(item =>
+          Number(item.odometer) > Number(previous.odometer) &&
+          Number(item.odometer) <= Number(current.odometer)
+        )
+        .reduce((sum, item) => {
+          const value = Number(item.liters);
+          return Number.isFinite(value) && value > 0 ? sum + value : sum;
+        }, 0);
+      if (!(liters > 0)) continue;
+      intervals.push({
+        from: previous,
+        to: current,
+        distance,
+        liters,
+        consumption: liters / distance * 100
+      });
+    }
+    return intervals;
+  }
+
+  function getWeightedConsumption(intervals) {
+    const distance = intervals.reduce((sum, item) => sum + item.distance, 0);
+    const liters = intervals.reduce((sum, item) => sum + item.liters, 0);
+    return distance > 0 && liters > 0 ? liters / distance * 100 : null;
+  }
+
+  function formatMonthShort(monthIndex) {
+    return [
+      "янв", "фев", "мар", "апр", "май", "июн",
+      "июл", "авг", "сен", "окт", "ноя", "дек"
+    ][monthIndex] || "";
+  }
+
   function renderFuel() {
     const history = document.getElementById("fuelHistory");
     const recentHistory = document.getElementById("fuelRecent");
     const historyDisclosure = document.getElementById("fuelHistoryDisclosure");
     const historySummary = document.getElementById("fuelHistorySummary");
-    const consumption = document.getElementById("fuelConsumption");
-    const hint = document.getElementById("fuelHint");
+    const homeConsumption = document.getElementById("fuelConsumption");
+    const homeHint = document.getElementById("fuelHint");
+    const heroValue = document.getElementById("fuelTabConsumption");
+    const heroHint = document.getElementById("fuelHeroHint");
+    const delta = document.getElementById("fuelDelta");
+    const range = document.getElementById("fuelRange");
 
     history.replaceChildren();
     recentHistory.replaceChildren();
 
     const sorted = [...fuelEntries].sort(
-      (a, b) => a.odometer - b.odometer
+      (a, b) => Number(a.odometer) - Number(b.odometer)
     );
+    const intervals = getFuelIntervals(sorted);
     renderFuelChart(sorted);
+    renderFuelSpark(intervals);
+    renderFuelMonths(sorted);
 
     const latest = sorted[sorted.length - 1];
     const previous = sorted[sorted.length - 2];
     const odometerInfo = getOdometerInfo();
     document.getElementById("homeOdometer").textContent =
       odometerInfo.value >= 0
-      ? odometerInfo.value.toLocaleString("ru-RU") + " км"
-      : "—";
+        ? odometerInfo.value.toLocaleString("ru-RU") + " км"
+        : "—";
     document.getElementById("homeOdometerHint").textContent =
       getOdometerHint(odometerInfo);
 
-    if (latest && previous) {
-      const distance = latest.odometer - previous.odometer;
+    const latestInterval = intervals[intervals.length - 1] || null;
+    const recentIntervals = intervals.slice(-6);
+    const averageConsumption = getWeightedConsumption(recentIntervals);
 
-      if (distance > 0) {
-        consumption.textContent =
-          formatDecimal(latest.liters / distance * 100, 2) + " л/100 км";
-        hint.textContent =
-          "По последнему интервалу: " + formatNumber(distance, 0) + " км.";
-      } else {
-        consumption.textContent = "—";
-        hint.textContent = "Проверь пробег заправок.";
-      }
+    // Главная: расход по последнему интервалу
+    if (latestInterval) {
+      homeConsumption.textContent =
+        formatDecimal(latestInterval.consumption, 2) + " л/100 км";
+      homeHint.textContent =
+        `По последнему интервалу: ${formatNumber(latestInterval.distance, 0)} км.`;
+    } else if (latest && previous) {
+      homeConsumption.textContent = "—";
+      homeHint.textContent =
+        "Расход считается между заправками до полного бака.";
     } else {
-      consumption.textContent = "—";
-      hint.textContent =
+      homeConsumption.textContent = "—";
+      homeHint.textContent =
         "Для расчёта нужны две заправки с разным пробегом.";
     }
 
-    const currentFuelConsumption = consumption.textContent;
-    document.getElementById("fuelEntryCount").textContent =
-      String(fuelEntries.length);
-    let averageConsumption = null;
-    if (sorted.length >= 2) {
-      const totalDistance = sorted[sorted.length - 1].odometer - sorted[0].odometer;
-      const totalLiters = sorted.slice(1).reduce((sum, item) => {
-        const liters = Number(item.liters);
-        return Number.isFinite(liters) && liters > 0 ? sum + liters : sum;
-      }, 0);
-      if (totalDistance > 0 && totalLiters > 0) {
-        averageConsumption = totalLiters / totalDistance * 100;
+    // Герой-блок на вкладке «Топливо»
+    if (averageConsumption !== null) {
+      heroValue.textContent =
+        formatDecimal(averageConsumption, 2) + " л/100 км";
+      const last = recentIntervals[recentIntervals.length - 1];
+      const baseline = getWeightedConsumption(recentIntervals.slice(0, -1));
+      if (last && baseline !== null) {
+        const diff = last.consumption - baseline;
+        const percent = baseline > 0 ? diff / baseline * 100 : 0;
+        delta.hidden = false;
+        delta.classList.toggle("is-better", diff < 0);
+        delta.textContent =
+          `${diff > 0 ? "▲" : "▼"} ${formatDecimal(Math.abs(percent), 1)}% ` +
+          `к прошлым`;
+      } else {
+        delta.hidden = true;
       }
+      const tank = Number(carDetails.tank);
+      if (Number.isFinite(tank) && tank >= 20 && averageConsumption > 0) {
+        const distance =
+          Math.round(tank / averageConsumption * 100 / 10) * 10;
+        range.hidden = false;
+        range.textContent = `≈ ${formatNumber(distance, 0)} км на баке`;
+      } else {
+        range.hidden = true;
+      }
+      heroHint.textContent = recentIntervals.length === 1
+        ? "Пока один полный бак — средний расход уточнится."
+        : "Средний расход по последним заправкам до полного бака.";
+    } else {
+      heroValue.textContent = "—";
+      delta.hidden = true;
+      range.hidden = true;
+      heroHint.textContent =
+        "Нужны две заправки до полного бака, чтобы посчитать расход.";
     }
-    document.getElementById("fuelTabConsumption").textContent =
-      averageConsumption === null
-        ? currentFuelConsumption
-        : formatDecimal(averageConsumption, 2) + " л/100 км";
+
     const fuelTotal = fuelEntries.reduce((sum, item) => {
       const amount = Number(item.liters) * Number(item.pricePerLiter);
       return Number.isFinite(amount) && amount > 0 ? sum + amount : sum;
     }, 0);
-    document.getElementById("fuelSpendTotal").textContent = money(fuelTotal);
-    // Стоимость километра: топливо, залитое после первой заправки, на пройденный путь
-    let costPerKm = null;
-    if (sorted.length >= 2) {
-      const distance = sorted[sorted.length - 1].odometer - sorted[0].odometer;
-      const cost = sorted.slice(1).reduce((sum, item) => {
-        const amount = Number(item.liters) * Number(item.pricePerLiter);
-        return Number.isFinite(amount) && amount > 0 ? sum + amount : sum;
-      }, 0);
-      if (distance > 0 && cost > 0) costPerKm = cost / distance;
-    }
-    document.getElementById("fuelCostPerKm").textContent = costPerKm === null
-      ? "—"
-      : `${formatDecimal(costPerKm, 2)} ₽`;
+    const totalLiters = fuelEntries.reduce((sum, item) => {
+      const value = Number(item.liters);
+      return Number.isFinite(value) && value > 0 ? sum + value : sum;
+    }, 0);
+    const averagePrice = totalLiters > 0 ? fuelTotal / totalLiters : null;
 
+    document.getElementById("fuelEntryCount").textContent =
+      String(fuelEntries.length);
+
+    const now = new Date();
+    const monthKey =
+      `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    const monthCount = fuelEntries.filter(item =>
+      String(item.date || "").startsWith(monthKey)
+    ).length;
+    document.getElementById("fuelMonthCount").textContent =
+      monthCount > 0 ? `${monthCount} за месяц` : "";
+
+    document.getElementById("fuelSpendTotal").textContent = money(fuelTotal);
+    document.getElementById("fuelSpendSub").textContent =
+      fuelEntries.length > 0
+        ? `в среднем ${money(roundTo(fuelTotal / fuelEntries.length, 0))}`
+        : "";
+
+    document.getElementById("fuelAvgPrice").textContent =
+      averagePrice === null ? "—" : formatDecimal(averagePrice, 2) + " ₽";
+    const lastPrice = Number(latest?.pricePerLiter);
+    document.getElementById("fuelPriceSub").textContent =
+      Number.isFinite(lastPrice) && lastPrice > 0
+        ? `последняя ${formatDecimal(lastPrice, 2)} ₽`
+        : "";
+
+    const costPer100 = averageConsumption !== null && averagePrice !== null
+      ? averageConsumption * averagePrice
+      : null;
+    document.getElementById("fuelCost100").textContent =
+      costPer100 === null ? "—" : money(roundTo(costPer100, 0));
+    document.getElementById("fuelCostSub").textContent =
+      costPer100 === null
+        ? ""
+        : "при среднем расходе и цене";
+
+    const intervalByEntryId = new Map(
+      intervals.map(interval => [interval.to.id, interval])
+    );
     const sortedByDate = [...fuelEntries].sort((a, b) =>
       String(b.date || "").localeCompare(String(a.date || "")) ||
       Number(b.odometer) - Number(a.odometer)
@@ -5661,41 +6065,177 @@
     historyDisclosure.hidden = archivedEntries.length === 0;
 
     if (recentEntries.length === 0) {
-      const empty = document.createElement("p");
-      empty.className = "empty";
-      empty.textContent = "Заправок пока нет.";
+      const empty = document.createElement("div");
+      empty.className = "empty empty-fuel";
+      const text = document.createElement("p");
+      text.textContent =
+        "Добавь первую заправку — покажу расход, цену и графики.";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "card-add-button";
+      button.textContent = "Добавить заправку";
+      button.addEventListener("click", () => openFuelEntryDialog());
+      empty.append(text, button);
       recentHistory.append(empty);
     }
 
     recentEntries.forEach(item => {
-      recentHistory.append(createFuelRow(item));
+      recentHistory.append(
+        createFuelRow(item, intervalByEntryId.get(item.id) || null)
+      );
     });
     archivedEntries.forEach(item => {
-      history.append(createFuelRow(item));
+      history.append(
+        createFuelRow(item, intervalByEntryId.get(item.id) || null)
+      );
+    });
+  }
+
+  function renderFuelSpark(intervals) {
+    const container = document.getElementById("fuelSpark");
+    container.replaceChildren();
+    const recent = intervals.slice(-10);
+    const hero = container.closest(".fuel-hero");
+    if (hero) hero.classList.toggle("is-single", recent.length < 2);
+    if (recent.length < 2) {
+      container.hidden = true;
+      return;
+    }
+    container.hidden = false;
+
+    const values = recent.map(item => item.consumption);
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const range = max - min || 1;
+    const width = 160;
+    const height = 56;
+    const pad = 5;
+    const xFor = index =>
+      pad + index / (recent.length - 1) * (width - pad * 2);
+    const yFor = value =>
+      height - pad - (value - min) / range * (height - pad * 2);
+    const points = recent.map((item, index) => ({
+      x: xFor(index),
+      y: yFor(item.consumption)
+    }));
+
+    const svg = document.createElementNS(
+      "http://www.w3.org/2000/svg", "svg"
+    );
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+
+    const area = document.createElementNS(
+      "http://www.w3.org/2000/svg", "path"
+    );
+    area.setAttribute(
+      "d",
+      `M ${points[0].x} ${height} ` +
+      points.map(point => `L ${point.x} ${point.y}`).join(" ") +
+      ` L ${points[points.length - 1].x} ${height} Z`
+    );
+    area.setAttribute("class", "fuel-spark-area");
+
+    const line = document.createElementNS(
+      "http://www.w3.org/2000/svg", "path"
+    );
+    line.setAttribute(
+      "d",
+      points.map((point, index) =>
+        `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`
+      ).join(" ")
+    );
+    line.setAttribute("class", "fuel-spark-line");
+
+    const end = points[points.length - 1];
+    const dot = document.createElementNS(
+      "http://www.w3.org/2000/svg", "circle"
+    );
+    dot.setAttribute("cx", String(end.x));
+    dot.setAttribute("cy", String(end.y));
+    dot.setAttribute("r", "3");
+    dot.setAttribute("class", "fuel-spark-dot");
+
+    svg.append(area, line, dot);
+    container.append(svg);
+  }
+
+  function renderFuelMonths(sortedEntries) {
+    const container = document.getElementById("fuelMonths");
+    container.replaceChildren();
+    const groups = new Map();
+    sortedEntries.forEach(item => {
+      const key = /^\d{4}-\d{2}/.test(item.date || "")
+        ? item.date.slice(0, 7)
+        : "";
+      if (!key) return;
+      const amount = Number(item.liters) * Number(item.pricePerLiter);
+      if (!(amount > 0)) return;
+      groups.set(key, (groups.get(key) || 0) + amount);
+    });
+
+    const months = [...groups.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .slice(-6);
+    container.classList.toggle("is-empty", months.length === 0);
+    if (months.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "fuel-months-empty";
+      empty.textContent = "Пока нет данных о тратах на топливо.";
+      container.append(empty);
+      return;
+    }
+
+    const max = Math.max(...months.map(entry => entry[1]));
+    months.forEach(([key, amount]) => {
+      const column = document.createElement("div");
+      column.className = "fuel-month";
+      const value = document.createElement("span");
+      value.className = "fuel-month-value";
+      value.textContent = money(roundTo(amount, 0));
+      const track = document.createElement("span");
+      track.className = "fuel-month-track";
+      const bar = document.createElement("span");
+      bar.className = "fuel-month-bar";
+      bar.style.height = `${Math.max(6, amount / max * 100)}%`;
+      track.append(bar);
+      const label = document.createElement("span");
+      label.className = "fuel-month-label";
+      label.textContent = formatMonthShort(Number(key.slice(5, 7)) - 1);
+      column.append(value, track, label);
+      container.append(column);
     });
   }
 
   function renderFuelChart(sortedEntries) {
     const container = document.getElementById("fuelChart");
     container.replaceChildren();
+    const isPrice = fuelChartMode === "price";
 
-    const intervals = [];
-    for (let index = 1; index < sortedEntries.length; index += 1) {
-      const previous = sortedEntries[index - 1];
-      const current = sortedEntries[index];
-      const distance = Number(current.odometer) - Number(previous.odometer);
-      const liters = Number(current.liters);
-      if (!Number.isFinite(distance) || distance <= 0 ||
-          !Number.isFinite(liters) || liters <= 0) continue;
-
-      intervals.push({
-        odometer: Number(current.odometer),
-        date: current.date,
-        consumption: liters / distance * 100
-      });
+    let chartEntries;
+    if (isPrice) {
+      chartEntries = sortedEntries
+        .filter(item => {
+          const price = Number(item.pricePerLiter);
+          return Number.isFinite(price) && price > 0;
+        })
+        .slice(-8)
+        .map(item => ({
+          odometer: Number(item.odometer),
+          date: item.date,
+          value: Number(item.pricePerLiter)
+        }));
+    } else {
+      chartEntries = getFuelIntervals(sortedEntries)
+        .slice(-8)
+        .map(interval => ({
+          odometer: Number(interval.to.odometer),
+          date: interval.to.date,
+          value: interval.consumption
+        }));
     }
 
-    const chartEntries = intervals.slice(-8);
     if (chartEntries.length === 0) {
       const empty = document.createElement("div");
       empty.className = "fuel-chart-empty";
@@ -5707,8 +6247,10 @@
           : "Пока нечего показать";
       const description = document.createElement("span");
       description.textContent = sortedEntries.length < 2
-        ? "Расход появится, когда будут две записи с разным пробегом."
-        : "Проверь пробег и количество литров в записях.";
+        ? "График появится, когда будет две записи с разным пробегом."
+        : isPrice
+          ? "Проверь цену за литр в записях."
+          : "Отметь две заправки до полного бака.";
       empty.append(title, description);
       container.append(empty);
       return;
@@ -5719,24 +6261,28 @@
     svg.classList.add("fuel-chart");
     svg.setAttribute("viewBox", "0 0 640 250");
     svg.setAttribute("role", "img");
+    const unitLabel = isPrice ? "рублей за литр" : "литра на 100 километров";
     svg.setAttribute(
       "aria-label",
-      `Динамика расхода топлива: ${chartEntries.map(item =>
-        `${formatDecimal(item.consumption, 2)} литра на 100 километров при пробеге ` +
+      `${isPrice ? "Цена топлива" : "Динамика расхода топлива"}: ` +
+      chartEntries.map(item =>
+        `${formatDecimal(item.value, 2)} ${unitLabel} при пробеге ` +
         `${item.odometer.toLocaleString("ru-RU")} километров`
-      ).join("; ")}`
+      ).join("; ")
     );
 
     const title = document.createElementNS(svgNamespace, "title");
-    title.textContent = "Расход топлива между заправками";
+    title.textContent = isPrice
+      ? "Цена топлива на заправках"
+      : "Расход топлива между полными баками";
     svg.append(title);
 
     const left = 58;
     const right = 618;
     const top = 20;
     const bottom = 194;
-    const values = chartEntries.map(item => item.consumption);
-    const minValue = Math.min(0, ...values);
+    const values = chartEntries.map(item => item.value);
+    const minValue = Math.min(...values);
     const maxValue = Math.max(...values);
     const range = maxValue - minValue || Math.max(maxValue * 0.2, 1);
     const chartMin = Math.max(0, minValue - range * 0.18);
@@ -5770,7 +6316,7 @@
     const points = chartEntries.map((item, index) => ({
       ...item,
       x: xFor(index),
-      y: yFor(item.consumption)
+      y: yFor(item.value)
     }));
     const linePath = document.createElementNS(svgNamespace, "path");
     linePath.classList.add("fuel-chart-line");
@@ -5800,7 +6346,7 @@
 
       const pointTitle = document.createElementNS(svgNamespace, "title");
       pointTitle.textContent =
-        `${formatDecimal(point.consumption, 2)} л/100 км · ` +
+        `${formatDecimal(point.value, 2)} ${isPrice ? "₽/л" : "л/100 км"} · ` +
         `${point.odometer.toLocaleString("ru-RU")} км`;
       circle.append(pointTitle);
       svg.append(circle);
@@ -5827,48 +6373,140 @@
     container.append(svg);
   }
 
-  function createFuelRow(item) {
+  function createFuelRow(item, interval = null) {
     const row = document.createElement("div");
-    row.className = "expense";
+    row.className = "fuel-row";
 
-    const info = document.createElement("div");
+    const main = document.createElement("div");
+    main.className = "fuel-row-main";
+
     const title = document.createElement("strong");
-    title.textContent =
-      formatDate(item.date) + " · " + formatNumber(item.odometer, 0) + " км";
+    title.className = "fuel-row-title";
+    title.textContent = item.station || "Заправка";
 
-    const details = document.createElement("div");
-    details.className = "muted";
+    const chips = document.createElement("div");
+    chips.className = "fuel-row-chips";
+    if (item.fuelType) {
+      const chip = document.createElement("span");
+      chip.className = "fuel-chip";
+      chip.textContent = item.fuelType;
+      chips.append(chip);
+    }
+    const fullChip = document.createElement("span");
+    fullChip.className = "fuel-chip" +
+      (item.isFull === false ? " is-partial" : "");
+    fullChip.textContent = item.isFull === false ? "Долив" : "Полный бак";
+    chips.append(fullChip);
+    if (interval) {
+      const consumptionChip = document.createElement("span");
+      consumptionChip.className = "fuel-chip is-consumption";
+      consumptionChip.textContent =
+        `${formatDecimal(interval.consumption, 1)} л/100`;
+      chips.append(consumptionChip);
+    }
+
+    const details = document.createElement("span");
+    details.className = "fuel-row-details";
     details.textContent =
-      formatNumber(item.liters) + " л × " + money(item.pricePerLiter) +
-      " = " + money(Number(item.liters) * Number(item.pricePerLiter));
+      `${formatDate(item.date)} · ${formatNumber(item.odometer, 0)} км · ` +
+      `${formatNumber(item.liters)} л × ` +
+      `${formatDecimal(item.pricePerLiter, 2)} ₽`;
 
-    info.append(title, details);
+    main.append(title, chips, details);
 
-    const remove = createIconButton(
-      "i-trash",
-      `Удалить заправку от ${formatDate(item.date)}`
+    const side = document.createElement("div");
+    side.className = "fuel-row-side";
+    const amount = document.createElement("strong");
+    amount.className = "fuel-row-amount";
+    amount.textContent = money(
+      Number(item.liters) * Number(item.pricePerLiter)
     );
+    const actions = document.createElement("div");
+    actions.className = "fuel-row-actions";
+    const edit = createIconButton("i-pencil", "Изменить заправку");
+    edit.addEventListener("click", () => openFuelEntryDialog(item));
+    const remove = createIconButton(
+      "i-trash", `Удалить заправку от ${formatDate(item.date)}`
+    );
+    remove.addEventListener("click", () => removeFuelEntry(item));
+    actions.append(edit, remove);
+    side.append(amount, actions);
 
-    remove.addEventListener("click", () => {
-      confirmDelete(
-        `Заправка от ${formatDate(item.date)} ` +
-        `(${formatNumber(item.odometer, 0)} км) будет удалена из истории.`,
-        () => {
-          const previousEntries = fuelEntries;
-          fuelEntries = fuelEntries.filter(
-            entry => entry.id !== item.id
-          );
-
-          if (saveFuel()) {
-            render();
-          } else {
-            fuelEntries = previousEntries;
-          }
-        }
-      );
-    });
-    row.append(info, remove);
+    row.append(main, side);
     return row;
+  }
+
+  function removeFuelEntry(item) {
+    const previousEntries = fuelEntries;
+    fuelEntries = fuelEntries.filter(entry => entry.id !== item.id);
+    if (!saveFuel()) {
+      fuelEntries = previousEntries;
+      return;
+    }
+    render();
+    showToast(
+      `Заправка от ${formatDate(item.date)} удалена`,
+      "Отменить",
+      () => {
+        const beforeUndo = fuelEntries;
+        fuelEntries = [...fuelEntries, item];
+        if (!saveFuel()) {
+          fuelEntries = beforeUndo;
+          return;
+        }
+        render();
+        showToast("Заправка восстановлена");
+      }
+    );
+  }
+
+  function exportFuelCsv() {
+    if (fuelEntries.length === 0) {
+      showToast("Пока нечего выгружать — добавь заправку");
+      return;
+    }
+    const rows = [[
+      "Дата", "Пробег, км", "Литры", "Цена за литр, ₽",
+      "Сумма, ₽", "Топливо", "АЗС", "Полный бак"
+    ]];
+    [...fuelEntries]
+      .sort((a, b) => Number(a.odometer) - Number(b.odometer))
+      .forEach(item => {
+        rows.push([
+          item.date || "",
+          String(item.odometer),
+          String(item.liters).replace(".", ","),
+          String(roundTo(Number(item.pricePerLiter), 2)).replace(".", ","),
+          String(
+            roundTo(Number(item.liters) * Number(item.pricePerLiter), 2)
+          ).replace(".", ","),
+          item.fuelType || "",
+          item.station || "",
+          item.isFull === false ? "нет" : "да"
+        ]);
+      });
+
+    const csv = rows.map(row => row.map(cell =>
+      `"${String(cell).replace(/"/g, '""')}"`
+    ).join(";")).join("\r\n");
+    const blob = new Blob(["\uFEFF" + csv], {
+      type: "text/csv;charset=utf-8"
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const now = new Date();
+    const stamp = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0")
+    ].join("-");
+    link.href = url;
+    link.download = `zapravki-${stamp}.csv`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast("CSV с заправками скачан");
   }
 
   function renderServicePlan() {
@@ -6601,11 +7239,13 @@
   fuelOdometerInput.addEventListener("input", () => {
     clearFuelError();
     updateFuelDistanceHint();
+    updateFuelWarnings();
   });
+  fuelFullInput.addEventListener("change", updateFuelWarnings);
 
   datePickers.forEach(({ input, wheels }) => setDeviceDate(input, wheels));
 
-  // 9. Добавляем заправку
+  // 9. Добавляем или изменяем заправку
   fuelForm.addEventListener("submit", event => {
     event.preventDefault();
 
@@ -6618,6 +7258,13 @@
     const pricePerLiter = liters > 0 && total > 0
       ? roundTo(total / liters, 6)
       : getFuelNumber(fuelPriceInput);
+    const station = fuelStationInput.value.trim()
+      .replace(/\s+/g, " ").slice(0, 24);
+    const fuelType = getFuelTypeValue();
+    const isFull = fuelFullInput.checked;
+    const duplicate = fuelEntries.some(item =>
+      item.odometer === odometer && item.id !== editingFuelId
+    );
 
     const error =
       !date
@@ -6630,7 +7277,7 @@
               ? "Укажи сумму чека."
               : !(pricePerLiter > 0 && pricePerLiter <= 100000)
                 ? "Проверь цену за литр."
-                : fuelEntries.some(item => item.odometer === odometer)
+                : duplicate
                   ? "Заправка с таким пробегом уже есть — поправь пробег."
                   : "";
 
@@ -6641,26 +7288,58 @@
     }
 
     const previousEntries = fuelEntries;
-
-    fuelEntries = [...fuelEntries, {
-      id: createId(),
+    const isEditing = Boolean(editingFuelId);
+    const entry = {
+      id: editingFuelId || createId(),
       date,
       odometer,
       liters,
-      pricePerLiter
-    }];
+      pricePerLiter,
+      isFull,
+      fuelType,
+      station
+    };
+
+    fuelEntries = isEditing
+      ? fuelEntries.map(item =>
+        item.id === editingFuelId ? entry : item
+      )
+      : [...fuelEntries, entry];
 
     if (saveFuel()) {
       fuelForm.reset();
       fuelFormError.hidden = true;
+      editingFuelId = null;
+      fuelDialogTitle.textContent = "Новая заправка";
+      fuelSubmitButton.textContent = "Сохранить заправку";
       setDeviceDate(fuelDate, fuelDateWheels);
       render();
       fuelDialog.close();
-      trackGoal("record_added", { type: "fuel" });
+      trackGoal(isEditing ? "record_updated" : "record_added", { type: "fuel" });
+      showToast(isEditing ? "Заправка обновлена" : "Заправка добавлена");
     } else {
       fuelEntries = previousEntries;
     }
   });
+
+  document.querySelector(".fuel-chart-toggle").addEventListener(
+    "click", event => {
+      const button = event.target.closest("[data-fuel-chart]");
+      if (!button) return;
+      fuelChartMode =
+        button.dataset.fuelChart === "price" ? "price" : "consumption";
+      document.querySelectorAll("[data-fuel-chart]").forEach(item => {
+        item.setAttribute("aria-pressed", String(item === button));
+      });
+      renderFuelChart(
+        [...fuelEntries].sort((a, b) => a.odometer - b.odometer)
+      );
+    }
+  );
+
+  document.getElementById("exportFuelCsv").addEventListener(
+    "click", exportFuelCsv
+  );
 
   // 10. Каталог запчастей и артикулов
   const partForm = document.getElementById("partForm");
